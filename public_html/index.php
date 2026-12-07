@@ -491,8 +491,10 @@
             }
 
             nav ul {
-                gap: 20px;
+                gap: 12px 20px;
                 font-size: 14px;
+                flex-wrap: wrap;
+                justify-content: center;
             }
 
             .hero {
