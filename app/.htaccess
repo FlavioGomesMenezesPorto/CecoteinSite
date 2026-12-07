@@ -1,0 +1,3 @@
+# Defense in depth: this folder must never be inside the web root, but if it
+# ever ends up there (e.g. wrong DocumentRoot), block all access to it.
+Require all denied
