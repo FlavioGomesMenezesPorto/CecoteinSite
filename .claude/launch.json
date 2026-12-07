@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "cecotein-php",
+      "runtimeExecutable": "php",
+      "runtimeArgs": ["-S", "0.0.0.0:8000", "-t", "public_html", "dev-router.php"],
+      "port": 8000
+    }
+  ]
+}

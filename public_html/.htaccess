@@ -1,0 +1,65 @@
+# Cecotein site - routing + hardening for shared (Apache) hosting.
+
+# No directory listings (e.g. /assets/).
+Options -Indexes
+
+# Never serve dotfiles (.env would live outside this folder anyway, but this
+# also covers .htaccess itself and any stray .git/.gitignore left behind).
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>
+
+# Never serve backups, dumps, logs or config/source leftovers.
+<FilesMatch "\.(bak|old|orig|save|swp|sql|sqlite|db|log|ini|env|sh|py|md|lock|dist|yml|yaml|json)$|~$">
+    Require all denied
+</FilesMatch>
+
+# Security headers (PHP also sends the basic ones, see app/http.php; these
+# also cover static files such as images).
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+    # The pages use inline <style>/<script>, so the CSP cannot forbid inline
+    # code yet; it still blocks plugins, foreign framing, <base> hijacking and
+    # form posts to other sites.
+    Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+    # HSTS only once the request is already HTTPS.
+    Header always set Strict-Transport-Security "max-age=31536000" env=HTTPS
+    Header always unset X-Powered-By
+</IfModule>
+
+RewriteEngine On
+RewriteBase /
+
+# Block any path segment starting with a dot (/.git/config, /.vscode/...);
+# FilesMatch above only checks the final file name.
+RewriteRule (^|/)\. - [F,L]
+
+# Force HTTPS in production (the session cookie is "secure", so logging in
+# to /downloads/ over plain HTTP would not work anyway). Local hosts are
+# exempt so development over http://localhost keeps working.
+RewriteCond %{HTTPS} !=on
+RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1)(:\d+)?$ [NC]
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+
+# Pretty page routes (match the old Django URL layout)
+RewriteRule ^sustentabilidade/?$ sustentabilidade.php [L]
+RewriteRule ^sistemas/?$ sistemas.php [L]
+RewriteRule ^downloads/?$ downloads.php [L]
+RewriteRule ^contato/enviar/?$ api/contato.php [L]
+
+# API routes
+RewriteRule ^api/auth/?$ api/auth.php [L]
+RewriteRule ^api/session/?$ api/session.php [L]
+RewriteRule ^api/logout/?$ api/logout.php [L]
+# [B] re-escapes the captured name so characters like & or # cannot inject
+# extra query-string parameters.
+RewriteRule ^api/files/download/(.+)$ api/file_download.php?filename=$1 [B,L,QSA]
+RewriteRule ^api/files/([0-9]+)/?$ api/file_item.php?id=$1 [L,QSA]
+RewriteRule ^api/files/?$ api/files.php [L,QSA]
+
+# Home page: only rewrite the bare root, so /assets/* etc. are untouched.
+RewriteRule ^$ index.php [L]
