@@ -235,6 +235,37 @@
                 flex-direction: column;
                 align-items: flex-start;
             }
+
+            .header-container {
+                flex-direction: column;
+                gap: 14px;
+            }
+
+            nav ul {
+                gap: 14px 20px;
+                flex-wrap: wrap;
+                justify-content: center;
+                font-size: 14px;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .page {
+                padding: 24px 12px 60px;
+            }
+
+            .sustainability-shell {
+                padding: 22px 16px;
+            }
+
+            .intro h1 {
+                font-size: 30px;
+                overflow-wrap: anywhere;
+            }
+
+            .panel {
+                padding: 20px 18px;
+            }
         }
     </style>
 </head>
